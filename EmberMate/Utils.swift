@@ -33,6 +33,15 @@ func formatTime(_ seconds: Int) -> String {
     return String(format: "%d:%02d", minutes, remainingSeconds)
 }
 
+func formatETA(_ seconds: Int) -> String {
+    let minutes = seconds / 60
+    let remainingSeconds = seconds % 60
+    if minutes > 0 {
+        return "\(minutes)m \(remainingSeconds)s"
+    }
+    return "\(remainingSeconds)s"
+}
+
 func convertTimeToSeconds(_ timeString: String) -> Int? {
     let components = timeString.components(separatedBy: ":")
 

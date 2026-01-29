@@ -23,6 +23,11 @@ enum TemperatureUnit: Int {
     case fahrenheit = 1
 }
 
+struct TemperatureReading {
+    let timestamp: Date
+    let temperature: Double
+}
+
 class EmberMug: NSObject, ObservableObject, CBPeripheralDelegate {
     @Published var batteryLevel: Int = 0 // 5 - 100
     @Published var isCharging: Bool = false
@@ -31,6 +36,13 @@ class EmberMug: NSObject, ObservableObject, CBPeripheralDelegate {
     @Published var liquidState: LiquidState = LiquidState.empty
     @Published var temperatureUnit: TemperatureUnit = TemperatureUnit.celcius
     @Published var color: Color = Color.white
+
+    // Temperature history for rate calculation
+    private var temperatureHistory: [TemperatureReading] = []
+    private let historyWindowSeconds: TimeInterval = 120 // Keep 2 minutes of history
+
+    // Estimated seconds until target temperature is reached (nil if not estimable)
+    @Published var estimatedSecondsToTarget: Int?
 
     var peripheral: CBPeripheral?
 
@@ -93,6 +105,85 @@ class EmberMug: NSObject, ObservableObject, CBPeripheralDelegate {
         peripheral?.writeValue(Data([red, green, blue, alpha]), for: colorCharacteristic!, type: .withResponse)
     }
 
+    private func recordTemperature(_ temp: Double) {
+        let now = Date()
+        temperatureHistory.append(TemperatureReading(timestamp: now, temperature: temp))
+
+        // Remove old readings outside the window
+        let cutoff = now.addingTimeInterval(-historyWindowSeconds)
+        temperatureHistory.removeAll { $0.timestamp < cutoff }
+
+        updateEstimatedTimeToTarget()
+    }
+
+    private func updateEstimatedTimeToTarget() {
+        // Need at least 2 readings spanning some time to calculate rate
+        guard temperatureHistory.count >= 2 else {
+            estimatedSecondsToTarget = nil
+            return
+        }
+
+        // If we're at or very close to target, no estimate needed
+        let tempDifference = targetTemp - currentTemp
+        if abs(tempDifference) < 0.5 {
+            estimatedSecondsToTarget = nil
+            return
+        }
+
+        // Calculate rate of change using linear regression for smoother estimates
+        let readings = temperatureHistory
+        let n = Double(readings.count)
+        let firstTimestamp = readings.first!.timestamp.timeIntervalSince1970
+
+        var sumX: Double = 0  // time
+        var sumY: Double = 0  // temperature
+        var sumXY: Double = 0
+        var sumX2: Double = 0
+
+        for reading in readings {
+            let x = reading.timestamp.timeIntervalSince1970 - firstTimestamp
+            let y = reading.temperature
+            sumX += x
+            sumY += y
+            sumXY += x * y
+            sumX2 += x * x
+        }
+
+        let denominator = n * sumX2 - sumX * sumX
+        guard denominator != 0 else {
+            estimatedSecondsToTarget = nil
+            return
+        }
+
+        // Rate in degrees per second
+        let rate = (n * sumXY - sumX * sumY) / denominator
+
+        // Check if temperature is moving in the right direction
+        let needsToHeat = tempDifference > 0
+        let isHeating = rate > 0
+
+        // If rate is too slow or wrong direction, can't estimate
+        if abs(rate) < 0.001 || (needsToHeat != isHeating) {
+            estimatedSecondsToTarget = nil
+            return
+        }
+
+        // Calculate seconds to reach target
+        let secondsToTarget = tempDifference / rate
+
+        // Only show estimate if it's reasonable (less than 30 minutes)
+        if secondsToTarget > 0 && secondsToTarget < 1800 {
+            estimatedSecondsToTarget = Int(secondsToTarget)
+        } else {
+            estimatedSecondsToTarget = nil
+        }
+    }
+
+    func clearTemperatureHistory() {
+        temperatureHistory.removeAll()
+        estimatedSecondsToTarget = nil
+    }
+
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         self.peripheral = peripheral
         for service: CBService in peripheral.services! {
@@ -141,13 +232,19 @@ class EmberMug: NSObject, ObservableObject, CBPeripheralDelegate {
                 targetTemp = Double(temp) * 0.01
             } else if (characteristic == currentTempCharacteristic) {
                 let temp = data.extractUInt16()
-                currentTemp = Double(temp) * 0.01
+                let newTemp = Double(temp) * 0.01
+                currentTemp = newTemp
+                recordTemperature(newTemp)
             } else if characteristic == batteryCharacteristic {
                 batteryLevel = Int(data[0])
                 isCharging = Int(data[1]) == 1
             } else if (characteristic == liquidStateCharacteristic) {
                 if let state = LiquidState(rawValue: Int(data[0])) {
                     liquidState = state
+                    // Clear history when mug becomes empty (new drink)
+                    if state == .empty {
+                        clearTemperatureHistory()
+                    }
                 }
             } else if (characteristic == temperatureUnitCharacteristic) {
                 if let unit = TemperatureUnit(rawValue: Int(data[0])) {

@@ -59,6 +59,21 @@ struct MugControlView: View {
                     ).font(.largeTitle)
 
                     Text("Target: \(getFormattedTemperature(emberMug.targetTemp, unit: emberMug.temperatureUnit))")
+
+                    if let eta = emberMug.estimatedSecondsToTarget {
+                        let isHeating = emberMug.currentTemp < emberMug.targetTemp
+                        HStack(spacing: 4) {
+                            Image(systemName: isHeating ? "flame.fill" : "snowflake")
+                                .font(.caption2)
+                            Text("Ready in ~\(formatETA(eta))")
+                                .font(.caption)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.black.opacity(0.29))
+                        .cornerRadius(6)
+                        .padding(.top, 4)
+                    }
                 }
 
                 Spacer()
