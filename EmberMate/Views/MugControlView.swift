@@ -34,6 +34,9 @@ struct MugControlView: View {
                     openSettings()
                 }) {
                     Image(systemName: "gearshape.fill")
+                        .padding(6)
+                        .background(Color.black.opacity(0.29))
+                        .cornerRadius(6)
                 }.buttonStyle(PlainButtonStyle())
             }
 
