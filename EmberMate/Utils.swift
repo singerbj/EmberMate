@@ -10,8 +10,8 @@ import SwiftUI
 
 func getBackgroundGradient(_ val: Double) -> [Color] {
     return [
-        interpolateColor(minColor: (247, 209, 111), maxColor: (236, 113, 47), value: val),
-        interpolateColor(minColor: (213, 122, 52), maxColor: (183, 67, 30), value: val),
+        interpolateColor(minColor: (200, 155, 75), maxColor: (195, 90, 35), value: val),
+        interpolateColor(minColor: (170, 95, 40), maxColor: (145, 50, 22), value: val),
     ]
 }
 

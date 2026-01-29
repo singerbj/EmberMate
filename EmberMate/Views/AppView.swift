@@ -16,7 +16,40 @@ struct AppView: View {
             switch bluetoothManager.state {
             case .connected: MugControlView()
             case .disconnected, .connecting: ConnectMugView()
-            case .reConnecting: Text("Device Lost, Searching...").padding()
+            case .reConnecting:
+                VStack(spacing: 12) {
+                    Text("Device Lost, Searching...")
+                    HStack {
+                        Button(action: {
+                            bluetoothManager.disconnect()
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "wifi.slash")
+                                    .font(.caption)
+                                Text("Stop Searching")
+                                    .font(.caption)
+                            }
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .opacity(0.7)
+
+                        Spacer()
+
+                        Button(action: {
+                            NSApp.terminate(nil)
+                        }) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "power")
+                                    .font(.caption)
+                                Text("Quit")
+                                    .font(.caption)
+                            }
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .opacity(0.7)
+                    }
+                }
+                .padding()
             }
         }
         .contextMenu {

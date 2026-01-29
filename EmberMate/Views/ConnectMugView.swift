@@ -29,9 +29,25 @@ struct ConnectMugView: View {
             } else {
                 SelectDeviceView()
             }
+            Spacer()
+            HStack {
+                Spacer()
+                Button(action: {
+                    NSApp.terminate(nil)
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "power")
+                            .font(.caption)
+                        Text("Quit")
+                            .font(.caption)
+                    }
+                }
+                .buttonStyle(PlainButtonStyle())
+                .opacity(0.7)
+            }
         }.padding(20).frame(width: 350, height: 300)
         .background(LinearGradient(
-            colors: [getColor(234, 182, 125), getColor(186, 102, 56)],
+            colors: [getColor(185, 135, 85), getColor(145, 75, 40)],
             startPoint: .top,
             endPoint: .bottom
         ))
