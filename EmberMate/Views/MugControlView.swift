@@ -12,7 +12,6 @@ import UserNotifications
 struct MugControlView: View {
     @EnvironmentObject private var emberMug: EmberMug
     @EnvironmentObject private var appState: AppState
-    @EnvironmentObject private var bluetoothManager: BluetoothManager
 
     @Environment(\.openSettings_backport) private var openSettings
     @Environment(\.dismiss) private var dismiss
@@ -102,37 +101,6 @@ struct MugControlView: View {
             if !appState.timers.isEmpty {
                 TimerView()
             }
-
-            HStack {
-                Button(action: {
-                    bluetoothManager.disconnect()
-                }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "wifi.slash")
-                            .font(.caption)
-                        Text("Disconnect")
-                            .font(.caption)
-                    }
-                }
-                .buttonStyle(PlainButtonStyle())
-                .opacity(0.7)
-
-                Spacer()
-
-                Button(action: {
-                    NSApp.terminate(nil)
-                }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "power")
-                            .font(.caption)
-                        Text("Quit")
-                            .font(.caption)
-                    }
-                }
-                .buttonStyle(PlainButtonStyle())
-                .opacity(0.7)
-            }
-            .padding(.top, 6)
 
         }.padding(10).background(LinearGradient(
             colors: getBackgroundGradientForMugState(),

@@ -110,7 +110,13 @@ struct GeneralSettingsView: View {
                     Text("Show battery level in menubar when charging")
                 }
             }
-            
+
+            Section {
+                Button("Quit EmberMate") {
+                    NSApp.terminate(nil)
+                }
+            }
+
         }
         .formStyle(.grouped)
         .task {
